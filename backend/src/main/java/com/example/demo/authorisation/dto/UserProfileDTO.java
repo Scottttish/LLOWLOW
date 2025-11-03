@@ -4,9 +4,7 @@ public class UserProfileDTO {
     private String name;
     private String email;
     private String phone;
-    private String cardNumber;
-    private String cardExpiry;
-    private String cardCvc;
+    private String city;
     private Double latitude;
     private Double longitude;
     
@@ -23,14 +21,8 @@ public class UserProfileDTO {
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     
-    public String getCardNumber() { return cardNumber; }
-    public void setCardNumber(String cardNumber) { this.cardNumber = cardNumber; }
-    
-    public String getCardExpiry() { return cardExpiry; }
-    public void setCardExpiry(String cardExpiry) { this.cardExpiry = cardExpiry; }
-    
-    public String getCardCvc() { return cardCvc; }
-    public void setCardCvc(String cardCvc) { this.cardCvc = cardCvc; }
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
     
     public Double getLatitude() { return latitude; }
     public void setLatitude(Double latitude) { this.latitude = latitude; }

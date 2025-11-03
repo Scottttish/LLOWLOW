@@ -40,6 +40,11 @@ public class UserProfileService {
             user.setPhone(profileDTO.getPhone());
         }
         
+        // Обновляем город
+        if (profileDTO.getCity() != null) {
+            user.setCity(profileDTO.getCity());
+        }
+        
         return userRepository.save(user);
     }
     
@@ -62,43 +67,6 @@ public class UserProfileService {
         return updateUserLocation(userId, latitude, longitude);
     }
     
-    public User updateUserCard(Long userId, String cardNumber, String cardExpiry, String cardCvc) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        
-        // Валидация данных карты (базовая)
-        if (cardNumber == null || cardNumber.trim().isEmpty()) {
-            throw new RuntimeException("Card number is required");
-        }
-        if (cardExpiry == null || cardExpiry.trim().isEmpty()) {
-            throw new RuntimeException("Card expiry is required");
-        }
-        if (cardCvc == null || cardCvc.trim().isEmpty()) {
-            throw new RuntimeException("Card CVC is required");
-        }
-        
-        user.setCardNumber(cardNumber);
-        user.setCardExpiry(cardExpiry);
-        user.setCardCvc(cardCvc);
-        
-        return userRepository.save(user);
-    }
-    
-    public User addUserCard(Long userId, String cardNumber, String cardExpiry, String cardCvc) {
-        return updateUserCard(userId, cardNumber, cardExpiry, cardCvc);
-    }
-    
-    public User removeUserCard(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        
-        user.setCardNumber(null);
-        user.setCardExpiry(null);
-        user.setCardCvc(null);
-        
-        return userRepository.save(user);
-    }
-    
     public User removeUserLocation(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
@@ -107,11 +75,6 @@ public class UserProfileService {
         user.setLongitude(null);
         
         return userRepository.save(user);
-    }
-    
-    public boolean hasCard(Long userId) {
-        User user = getUserProfile(userId);
-        return user.getCardNumber() != null && !user.getCardNumber().isEmpty();
     }
     
     public boolean hasLocation(Long userId) {

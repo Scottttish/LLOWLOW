@@ -11,28 +11,61 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/user")
-@CrossOrigin(origins = "http://localhost:3000")
 public class UserProfileController {
     
     @Autowired
     private UserProfileService userProfileService;
     
-    @GetMapping("/profile/{userId}")
+    @GetMapping("/{userId}")
     public ResponseEntity<?> getUserProfile(@PathVariable Long userId) {
         try {
+            System.out.println("🎯 GET /api/user/" + userId + " - Getting user profile");
             User user = userProfileService.getUserProfile(userId);
-            return ResponseEntity.ok(user);
+            
+            // Преобразуем в структуру, ожидаемую фронтендом
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", user.getId());
+            response.put("firstName", user.getName()); // name -> firstName для фронтенда
+            response.put("email", user.getEmail());
+            response.put("phone", user.getPhone() != null ? user.getPhone() : "");
+            response.put("city", user.getCity() != null ? user.getCity() : "");
+            response.put("role", user.getRole());
+            response.put("latitude", user.getLatitude());
+            response.put("longitude", user.getLongitude());
+            
+            System.out.println("✅ User profile loaded: " + user.getName());
+            return ResponseEntity.ok(response);
+            
         } catch (RuntimeException e) {
+            System.out.println("❌ Error getting user profile: " + e.getMessage());
             return createErrorResponse(e.getMessage());
         }
     }
     
-    @PutMapping("/profile/{userId}")
+    @PutMapping("/{userId}")
     public ResponseEntity<?> updateUserProfile(@PathVariable Long userId, @RequestBody UserProfileDTO profileDTO) {
         try {
+            System.out.println("🎯 PUT /api/user/" + userId + " - Updating user profile: " + profileDTO);
+            
             User updatedUser = userProfileService.updateUserProfile(userId, profileDTO);
-            return ResponseEntity.ok(updatedUser);
+            
+            // Возвращаем данные в формате для фронтенда
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", updatedUser.getId());
+            response.put("firstName", updatedUser.getName());
+            response.put("email", updatedUser.getEmail());
+            response.put("phone", updatedUser.getPhone());
+            response.put("city", updatedUser.getCity());
+            response.put("role", updatedUser.getRole());
+            response.put("latitude", updatedUser.getLatitude());
+            response.put("longitude", updatedUser.getLongitude());
+            response.put("message", "Profile updated successfully");
+            
+            System.out.println("✅ User profile updated: " + updatedUser.getName());
+            return ResponseEntity.ok(response);
+            
         } catch (RuntimeException e) {
+            System.out.println("❌ Error updating user profile: " + e.getMessage());
             return createErrorResponse(e.getMessage());
         }
     }
@@ -44,8 +77,18 @@ public class UserProfileController {
             @RequestParam Double latitude,
             @RequestParam Double longitude) {
         try {
+            System.out.println("🎯 POST /api/user/" + userId + "/location - Updating location");
+            
             User updatedUser = userProfileService.addUserLocation(userId, latitude, longitude);
-            return ResponseEntity.ok(updatedUser);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", updatedUser.getId());
+            response.put("firstName", updatedUser.getName());
+            response.put("latitude", updatedUser.getLatitude());
+            response.put("longitude", updatedUser.getLongitude());
+            response.put("message", "Location updated successfully");
+            
+            return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return createErrorResponse(e.getMessage());
         }
@@ -55,46 +98,17 @@ public class UserProfileController {
     @DeleteMapping("/{userId}/location")
     public ResponseEntity<?> removeLocation(@PathVariable Long userId) {
         try {
+            System.out.println("🎯 DELETE /api/user/" + userId + "/location - Removing location");
+            
             User updatedUser = userProfileService.removeUserLocation(userId);
-            return ResponseEntity.ok(updatedUser);
-        } catch (RuntimeException e) {
-            return createErrorResponse(e.getMessage());
-        }
-    }
-    
-    // Добавление/обновление банковской карты
-    @PostMapping("/{userId}/card")
-    public ResponseEntity<?> addOrUpdateCard(
-            @PathVariable Long userId,
-            @RequestParam String cardNumber,
-            @RequestParam String cardExpiry,
-            @RequestParam String cardCvc) {
-        try {
-            User updatedUser = userProfileService.addUserCard(userId, cardNumber, cardExpiry, cardCvc);
-            return ResponseEntity.ok(updatedUser);
-        } catch (RuntimeException e) {
-            return createErrorResponse(e.getMessage());
-        }
-    }
-    
-    // Удаление банковской карты
-    @DeleteMapping("/{userId}/card")
-    public ResponseEntity<?> removeCard(@PathVariable Long userId) {
-        try {
-            User updatedUser = userProfileService.removeUserCard(userId);
-            return ResponseEntity.ok(updatedUser);
-        } catch (RuntimeException e) {
-            return createErrorResponse(e.getMessage());
-        }
-    }
-    
-    // Проверка наличия карты
-    @GetMapping("/{userId}/has-card")
-    public ResponseEntity<?> hasCard(@PathVariable Long userId) {
-        try {
-            boolean hasCard = userProfileService.hasCard(userId);
-            Map<String, Boolean> response = new HashMap<>();
-            response.put("hasCard", hasCard);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", updatedUser.getId());
+            response.put("firstName", updatedUser.getName());
+            response.put("latitude", updatedUser.getLatitude());
+            response.put("longitude", updatedUser.getLongitude());
+            response.put("message", "Location removed successfully");
+            
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return createErrorResponse(e.getMessage());

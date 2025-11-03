@@ -6,7 +6,6 @@ import './Account.css';
 // Импортируем компоненты
 import AccountSidebar from './components/AccountSidebar/AccountSidebar';
 import AccountProfile from './components/AccountProfile/AccountProfile';
-import AccountCards from './components/AccountCards/AccountCards';
 import AccountLocation from './components/AccountLocation/AccountLocation';
 import AccountOrders from './components/AccountOrders/AccountOrders';
 import AccountDialogs from './components/AccountDialogs/AccountDialogs';
@@ -24,11 +23,20 @@ const Account = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Данные пользователя
-  const [userData, setUserData] = useState({
-    name: '',
+  // ДАННЫЕ ИЗ БАЗЫ ДАННЫХ - исходные данные (только для чтения)
+  const [userDataFromDB, setUserDataFromDB] = useState({
+    firstName: '',
     email: '',
-    phone: ''
+    phone: '',
+    city: ''
+  });
+
+  // ДАННЫЕ ДЛЯ РЕДАКТИРОВАНИЯ - временные изменения
+  const [userDataEditing, setUserDataEditing] = useState({
+    firstName: '',
+    email: '',
+    phone: '',
+    city: ''
   });
 
   // API функции
@@ -39,17 +47,15 @@ const Account = () => {
       const response = await fetch(url, {
         headers: {
           'Content-Type': 'application/json',
-          ...options.headers,
         },
         ...options,
       });
 
-      const data = await response.json();
-      
       if (!response.ok) {
-        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
+      const data = await response.json();
       console.log('✅ API Response:', data);
       return data;
     } catch (error) {
@@ -58,170 +64,79 @@ const Account = () => {
     }
   };
 
-  // Загрузка профиля пользователя
+  // Загрузка профиля пользователя ИЗ БАЗЫ ДАННЫХ
   const loadUserProfile = async () => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      console.log('❌ No user ID available');
+      return;
+    }
     
     try {
       setLoading(true);
-      console.log('📥 Loading user profile...');
+      console.log('📥 Loading user profile from database for user ID:', user.id);
       
       const profile = await apiRequest(`http://localhost:8080/api/user/${user.id}`);
       
-      setUserData({
-        name: profile.name || '',
+      // Сохраняем данные ИЗ БАЗЫ ДАННЫХ
+      const dbData = {
+        firstName: profile.firstName || profile.name || '',
         email: profile.email || '',
-        phone: profile.phone || ''
-      });
-
-      // Обновляем контекст аутентификации
-      updateUser(profile);
+        phone: profile.phone || '',
+        city: profile.city || ''
+      };
       
-      console.log('✅ Profile loaded successfully');
+      setUserDataFromDB(dbData);
+      
+      console.log('✅ Profile loaded successfully from DB:', dbData);
       
     } catch (error) {
-      console.error('❌ Failed to load profile:', error);
-      setError('Не удалось загрузить профиль: ' + error.message);
+      console.error('❌ Failed to load profile from database:', error);
+      setError('Не удалось загрузить профиль из базы данных');
     } finally {
       setLoading(false);
     }
   };
 
-  // Обновление профиля пользователя
+  // Обновление профиля пользователя В БАЗУ ДАННЫХ
   const updateUserProfile = async (profileData) => {
     if (!user?.id) return;
     
     try {
       setLoading(true);
-      console.log('📤 Updating profile:', profileData);
+      console.log('📤 Updating profile in database:', profileData);
+      
+      // Преобразуем данные для бэкенда
+      const updateData = {
+        name: profileData.firstName, // firstName -> name для бэкенда
+        email: profileData.email,
+        phone: profileData.phone,
+        city: profileData.city,
+      };
       
       const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}`, {
         method: 'PUT',
-        body: JSON.stringify(profileData),
+        body: JSON.stringify(updateData),
       });
 
-      // Обновляем локальное состояние
-      setUserData(profileData);
+      // ОБНОВЛЯЕМ ДАННЫЕ ИЗ БАЗЫ ДАННЫХ после успешного сохранения
+      const newDbData = {
+        firstName: updatedUser.firstName || updatedUser.name || '',
+        email: updatedUser.email || '',
+        phone: updatedUser.phone || '',
+        city: updatedUser.city || ''
+      };
+      
+      setUserDataFromDB(newDbData);
       
       // Обновляем контекст аутентификации
       updateUser(updatedUser);
       
-      console.log('✅ Profile updated successfully');
+      console.log('✅ Profile updated successfully in DB');
       return updatedUser;
       
     } catch (error) {
-      console.error('❌ Failed to update profile:', error);
-      setError('Не удалось обновить профиль: ' + error.message);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Добавление/обновление карты
-  const addOrUpdateCard = async (cardData) => {
-    if (!user?.id) return;
-    
-    try {
-      setLoading(true);
-      console.log('💳 Updating card:', cardData);
-      
-      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/card`, {
-        method: 'POST',
-        body: JSON.stringify(cardData),
-      });
-
-      // Обновляем контекст аутентификации
-      updateUser(updatedUser);
-      
-      console.log('✅ Card updated successfully');
-      return updatedUser;
-      
-    } catch (error) {
-      console.error('❌ Failed to update card:', error);
-      setError('Не удалось обновить карту: ' + error.message);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Удаление карты
-  const removeCard = async () => {
-    if (!user?.id) return;
-    
-    try {
-      setLoading(true);
-      console.log('🗑️ Removing card...');
-      
-      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/card`, {
-        method: 'DELETE',
-      });
-
-      // Обновляем контекст аутентификации
-      updateUser(updatedUser);
-      
-      console.log('✅ Card removed successfully');
-      return updatedUser;
-      
-    } catch (error) {
-      console.error('❌ Failed to remove card:', error);
-      setError('Не удалось удалить карту: ' + error.message);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Добавление/обновление локации
-  const addOrUpdateLocation = async (latitude, longitude) => {
-    if (!user?.id) return;
-    
-    try {
-      setLoading(true);
-      console.log('📍 Updating location:', latitude, longitude);
-      
-      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/location`, {
-        method: 'POST',
-        body: JSON.stringify({ latitude, longitude }),
-      });
-
-      // Обновляем контекст аутентификации
-      updateUser(updatedUser);
-      
-      console.log('✅ Location updated successfully');
-      return updatedUser;
-      
-    } catch (error) {
-      console.error('❌ Failed to update location:', error);
-      setError('Не удалось обновить локацию: ' + error.message);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Удаление локации
-  const removeLocation = async () => {
-    if (!user?.id) return;
-    
-    try {
-      setLoading(true);
-      console.log('🗑️ Removing location...');
-      
-      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/location`, {
-        method: 'DELETE',
-      });
-
-      // Обновляем контекст аутентификации
-      updateUser(updatedUser);
-      
-      console.log('✅ Location removed successfully');
-      return updatedUser;
-      
-    } catch (error) {
-      console.error('❌ Failed to remove location:', error);
-      setError('Не удалось удалить локацию: ' + error.message);
+      console.error('❌ Failed to update profile in database:', error);
+      setError('Не удалось обновить профиль в базе данных');
       throw error;
     } finally {
       setLoading(false);
@@ -230,75 +145,103 @@ const Account = () => {
 
   // Загрузка данных при монтировании
   useEffect(() => {
-    if (user) {
+    if (user && user.id) {
+      console.log('🔍 User detected, loading profile...', user);
       loadUserProfile();
+    } else {
+      console.log('❌ No user or user ID found');
     }
   }, [user]);
 
   // Обработчики для профиля
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setUserData(prev => ({
+    
+    // Обновляем только временные данные для редактирования
+    // НЕ трогаем данные из базы!
+    setUserDataEditing(prev => ({
       ...prev,
       [name]: value
     }));
+    
+    console.log('✏️ Editing field changed:', name, value);
   };
 
   const handleSave = async () => {
     try {
-      await updateUserProfile(userData);
+      console.log('💾 Saving profile changes...');
+      
+      // Сохраняем временные данные В БАЗУ ДАННЫХ
+      await updateUserProfile(userDataEditing);
       setIsEditing(false);
       setError('');
+      
+      console.log('✅ Changes saved successfully');
     } catch (error) {
-      // Ошибка уже обработана в updateUserProfile
+      console.error('❌ Failed to save changes:', error);
     }
   };
 
   const handleCancel = () => {
-    loadUserProfile(); // Перезагружаем данные с сервера
+    // При отмене - сбрасываем временные данные и выходим из режима редактирования
+    setUserDataEditing({
+      firstName: '',
+      email: '',
+      phone: '',
+      city: ''
+    });
     setIsEditing(false);
     setError('');
+    
+    console.log('❌ Edit cancelled');
   };
 
-  // Обработчики для карт
-  const handleAddCard = async (cardData) => {
-    try {
-      await addOrUpdateCard(cardData);
-      setError('');
-      return true;
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const handleDeleteCard = async () => {
-    try {
-      await removeCard();
-      setError('');
-      return true;
-    } catch (error) {
-      return false;
-    }
+  const handleStartEditing = () => {
+    // При начале редактирования копируем данные из базы во временные
+    setUserDataEditing({ ...userDataFromDB });
+    setIsEditing(true);
+    
+    console.log('✏️ Started editing mode, copied DB data:', userDataFromDB);
   };
 
   // Обработчики для локации
   const handleAddLocation = async (latitude, longitude) => {
     try {
-      await addOrUpdateLocation(latitude, longitude);
+      setLoading(true);
+      console.log('📍 Updating location:', latitude, longitude);
+      
+      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/location?latitude=${latitude}&longitude=${longitude}`, {
+        method: 'POST',
+      });
+
+      updateUser(updatedUser);
       setError('');
       return true;
     } catch (error) {
+      setError('Не удалось обновить локацию');
       return false;
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleRemoveLocation = async () => {
     try {
-      await removeLocation();
+      setLoading(true);
+      console.log('🗑️ Removing location...');
+      
+      const updatedUser = await apiRequest(`http://localhost:8080/api/user/${user.id}/location`, {
+        method: 'DELETE',
+      });
+
+      updateUser(updatedUser);
       setError('');
       return true;
     } catch (error) {
+      setError('Не удалось удалить локацию');
       return false;
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -328,6 +271,23 @@ const Account = () => {
     setShowDeleteDialog(false);
   };
 
+  // Обработчик клика на аватар
+  const handleAvatarClick = () => {
+    if (isEditing && fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  // Обработчик изменения файла
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      console.log('📁 Selected file:', file.name);
+      // Здесь можно добавить логику загрузки файла на сервер
+      alert(`Файл "${file.name}" выбран для загрузки`);
+    }
+  };
+
   // Рендер активной секции
   const renderActiveSection = () => {
     switch (activeSection) {
@@ -335,23 +295,15 @@ const Account = () => {
         return (
           <AccountProfile
             user={user}
-            userData={userData}
+            userData={isEditing ? userDataEditing : userDataFromDB} // Передаем правильные данные
             isEditing={isEditing}
-            setIsEditing={setIsEditing}
+            setIsEditing={handleStartEditing} // Используем наш обработчик
             onInputChange={handleInputChange}
+            onAvatarClick={handleAvatarClick}
+            onFileChange={handleFileChange}
             onSave={handleSave}
             onCancel={handleCancel}
-            loading={loading}
-            error={error}
-          />
-        );
-      
-      case 'cards':
-        return (
-          <AccountCards 
-            user={user}
-            onAddCard={handleAddCard}
-            onDeleteCard={handleDeleteCard}
+            fileInputRef={fileInputRef}
             loading={loading}
             error={error}
           />
@@ -391,12 +343,15 @@ const Account = () => {
         return (
           <AccountProfile
             user={user}
-            userData={userData}
+            userData={isEditing ? userDataEditing : userDataFromDB}
             isEditing={isEditing}
-            setIsEditing={setIsEditing}
+            setIsEditing={handleStartEditing}
             onInputChange={handleInputChange}
+            onAvatarClick={handleAvatarClick}
+            onFileChange={handleFileChange}
             onSave={handleSave}
             onCancel={handleCancel}
+            fileInputRef={fileInputRef}
             loading={loading}
             error={error}
           />
@@ -432,12 +387,6 @@ const Account = () => {
         />
         
         <div className="account-content">
-          {loading && (
-            <div className="loading-overlay">
-              <div className="loading-spinner"></div>
-              <p>Загрузка...</p>
-            </div>
-          )}
           {renderActiveSection()}
         </div>
       </div>

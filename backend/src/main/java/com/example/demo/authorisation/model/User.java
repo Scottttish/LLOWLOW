@@ -25,20 +25,11 @@ public class User {
     @Column(nullable = false)
     private String role = "покупатель";
     
-    @Column(name = "card_number")
-    private String cardNumber;
-    
-    @Column(name = "card_expiry")
-    private String cardExpiry;
-    
-    @Column(name = "card_cvc")
-    private String cardCvc;
-    
-    private Double balance = 0.0;
-    
     private Double latitude;
     
     private Double longitude;
+    
+    private String city;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -85,23 +76,14 @@ public class User {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     
-    public String getCardNumber() { return cardNumber; }
-    public void setCardNumber(String cardNumber) { this.cardNumber = cardNumber; }
-    
-    public String getCardExpiry() { return cardExpiry; }
-    public void setCardExpiry(String cardExpiry) { this.cardExpiry = cardExpiry; }
-    
-    public String getCardCvc() { return cardCvc; }
-    public void setCardCvc(String cardCvc) { this.cardCvc = cardCvc; }
-    
-    public Double getBalance() { return balance; }
-    public void setBalance(Double balance) { this.balance = balance; }
-    
     public Double getLatitude() { return latitude; }
     public void setLatitude(Double latitude) { this.latitude = latitude; }
     
     public Double getLongitude() { return longitude; }
     public void setLongitude(Double longitude) { this.longitude = longitude; }
+    
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
     
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
